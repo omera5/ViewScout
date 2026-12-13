@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ViewScout</title>
+<link rel="stylesheet" href="/css/style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <svg viewBox="0 0 36 32" width="26" height="23" aria-hidden="true">
+        <path fill="#2373F4" d="M0 3h9l9 16L27 3h9L21 29h-6z"/>
+        <path fill="#65D0F4" d="M12 3h12l-6 10z"/>
+      </svg>
+      ViewScout
+    </div>
+    <nav>
+      <button id="discover" class="on" data-i18n="discover">Discover</button>
+      <button id="stars" data-i18n="saved">Saved</button>
+      <button id="hiddenTab" data-i18n="hidden">Hidden</button>
+    </nav>
+    <div class="account">
+      <div class="quota-menu">
+        <button id="quota" type="button" aria-haspopup="dialog" aria-expanded="false" title="Daily search"></button>
+        <div id="quotaPop" class="quota-pop" hidden></div>
+      </div>
+      <div class="lang-menu">
+        <button id="uiLangBtn" class="lang-btn" type="button" aria-haspopup="listbox" aria-expanded="false" data-tip="Language">
+          <i data-icon="globe"></i>
+          <span id="uiLangCode">EN</span>
+        </button>
+        <div id="uiLangList" class="sort-list lang-list" role="listbox" hidden>
+          <button type="button" role="option" data-lang="en" aria-selected="true">English</button>
+          <button type="button" role="option" data-lang="tr" aria-selected="false">Türkçe</button>
+          <button type="button" role="option" data-lang="es" aria-selected="false">Español</button>
+          <button type="button" role="option" data-lang="de" aria-selected="false">Deutsch</button>
+          <button type="button" role="option" data-lang="fr" aria-selected="false">Français</button>
+          <button type="button" role="option" data-lang="pt" aria-selected="false">Português</button>
+          <button type="button" role="option" data-lang="ru" aria-selected="false">Русский</button>
+          <button type="button" role="option" data-lang="ja" aria-selected="false">日本語</button>
+          <button type="button" role="option" data-lang="ko" aria-selected="false">한국어</button>
+          <button type="button" role="option" data-lang="it" aria-selected="false">Italiano</button>
+        </div>
+      </div>
+      <button id="options" title="Settings" aria-label="Settings" data-icon="gear"></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="capsule-wrap" aria-label="Shorts radar">
+    <div class="capsule">
+      <div class="cap-search">
+        <i data-icon="search"></i>
+        <input type="search" id="term" data-i18n-ph="searchPh" placeholder="Search title or channel...">
+      </div>
+      <div id="formats" role="group" aria-label="Content type">
+        <button data-focus="story" data-i18n="viral">Viral</button>
+        <button data-focus="all" data-i18n="all">All</button>
+      </div>
+      <button id="filterToggle" data-icon="tune" aria-controls="filters" aria-expanded="false" title="Filters"></button>
+      <div class="sort-menu">
+        <button id="sortBtn" class="sort-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+          <span id="sortLabel">Latest found</span>
+          <i data-icon="down"></i>
+        </button>
+        <div id="sortList" class="sort-list" role="listbox" hidden>
+          <button type="button" role="option" data-value="found" data-i18n="sortFound" aria-selected="true">Latest found</button>
+          <button type="button" role="option" data-value="ratio" data-i18n="sortRatio" aria-selected="false">Views / subs</button>
+          <button type="button" role="option" data-value="views" data-i18n="sortViews" aria-selected="false">Most viewed</button>
+          <button type="button" role="option" data-value="date" data-i18n="sortDate" aria-selected="false">Newest</button>
+          <button type="button" role="option" data-value="subs" data-i18n="sortSubs" aria-selected="false">Fewest subs</button>
+          <button type="button" role="option" data-value="likes" data-i18n="sortLikes" aria-selected="false">Most liked</button>
+        </div>
+        <select id="sort" hidden aria-label="Sort">
+          <option value="found">Latest found</option>
+          <option value="ratio">Views / subs</option>
+          <option value="views">Most viewed</option>
+          <option value="date">Newest</option>
+          <option value="subs">Fewest subs</option>
+          <option value="likes">Most liked</option>
+        </select>
+      </div>
+      <button id="scan" disabled>New scan</button>
+    </div>
+    <div class="cap-meta">
+      <span id="gridCount" class="grid-count"></span>
+      <div id="mode" hidden></div>
+      <div id="status" role="status" class="sr"></div>
+    </div>
+  </section>
+
+  <div class="workspace">
+    <div id="warning" hidden></div>
+    <section id="filters" class="filters" hidden>
+      <label><span data-icon="user">Max subscribers</span><input id="max" type="number" min="0" value="10000"></label>
+      <label><span data-icon="eye">Min views</span><input id="min" type="number" min="0" value="100000"></label>
+      <label><span data-icon="calendar">Published</span><select id="age"><option value="30">Last 30 days</option><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option><option value="365">Last 1 year</option><option value="99999">All time</option></select></label>
+      <label><span data-icon="grid">Category</span><select id="category"></select></label>
+      <label><span data-icon="time">Duration</span><select id="length"><option value="">Up to 3 minutes</option><option value="15">1–15 seconds</option><option value="30">16–30 seconds</option><option value="60">31–60 seconds</option><option value="180">61–180 seconds</option></select></label>
+      <div class="filterBottom">
+        <label id="creatorSwitch" title="Show the first matching video per channel"><input type="checkbox" checked id="creators"> One video / channel</label>
+        <button id="reset" hidden data-icon="reset">Reset</button>
+      </div>
+    </section>
+
+    <div id="grid"></div>
+    <button id="more" hidden>Load more</button>
+    <footer class="site-credit">
+      <span>Built by omera5 · Open Source</span>
+      <span class="credit-links">
+        <a href="https://www.linkedin.com/in/omera5/" target="_blank" rel="noopener noreferrer" data-icon="linkedin" data-tip="LinkedIn" aria-label="LinkedIn"></a>
+        <a href="https://github.com/omera5" target="_blank" rel="noopener noreferrer" data-icon="github" data-tip="GitHub" aria-label="GitHub"></a>
+        <a href="https://komenga.com/" target="_blank" rel="noopener noreferrer" data-icon="link" data-tip="komenga.com" aria-label="komenga.com"></a>
+        <a href="https://buymeacoffee.com/omeralici6r" target="_blank" rel="noopener noreferrer" data-icon="coffee" data-tip="Buy Me a Coffee" aria-label="Buy Me a Coffee"></a>
+      </span>
+    </footer>
+  </div>
+</main>
+
+<dialog id="plan">
+  <button class="close">×</button>
+  <h2>Settings</h2>
+  <div class="dlg-tabs" role="tablist">
+    <button type="button" role="tab" data-stab="scan" aria-selected="true">Scan</button>
+    <button type="button" role="tab" data-stab="api" aria-selected="false">API</button>
+  </div>
+  <div id="tabScan" class="dlg-section">
+    <label>Search query<input id="query" maxlength="100" placeholder="Leave empty to scan by content category"></label>
+    <div class="dlg-grid">
+      <label>Category<select id="source"></select></label>
+      <label>Preferred language<select id="language"><option value="">Global (English-first)</option><option value="tr">Turkish</option><option value="en">English</option><option value="es">Spanish</option><option value="de">German</option><option value="fr">French</option><option value="pt">Portuguese</option><option value="ko">Korean</option><option value="ja">Japanese</option><option value="it">Italian</option><option value="nl">Dutch</option><option value="id">Indonesian</option><option value="pl">Polish</option></select></label>
+    </div>
+    <label>Published window<select id="days"></select></label>
+    <label class="tick"><input type="checkbox" id="auto"> Auto-scan every 15 minutes</label>
+    <p>1–180 seconds · Up to 50 results. Keep the server running for auto-scan.</p>
+    <button id="save" class="green">Save scan settings</button>
+  </div>
+
+  <div id="tabApi" class="dlg-section" hidden>
+    <details class="api-help">
+      <summary>How to get an API key?</summary>
+      <ol>
+        <li><a target="_blank" href="https://console.cloud.google.com/projectcreate">Create a project in Google Cloud</a> and select it.</li>
+        <li>Enable <a target="_blank" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">YouTube Data API v3</a>.</li>
+        <li>Go to <a target="_blank" href="https://console.cloud.google.com/apis/credentials">Credentials</a> → Create credentials → API key.</li>
+      </ol>
+      <footer><a href="https://www.youtube.com/t/terms" target="_blank">YouTube Terms</a> · <a href="https://policies.google.com/privacy" target="_blank">Google Privacy</a></footer>
+    </details>
+    <div id="keyList" class="key-list"></div>
+    <label>API key<div class="key-add-row"><input type="password" autocomplete="off" id="secret" placeholder="Paste your key here"><button class="green" id="connect" type="button">+</button></div></label>
+    <p>Keys are stored encrypted in the .userdata folder on your machine.</p>
+    <div class="actions"><button id="forget" type="button">Remove all</button></div>
+  </div>
+  <div class="dlg-credit">
+    <span>Built by omera5 · Open Source</span>
+    <span class="credit-links">
+      <a href="https://www.linkedin.com/in/omera5/" target="_blank" rel="noopener noreferrer" data-icon="linkedin" data-tip="LinkedIn" aria-label="LinkedIn"></a>
+      <a href="https://github.com/omera5" target="_blank" rel="noopener noreferrer" data-icon="github" data-tip="GitHub" aria-label="GitHub"></a>
+      <a href="https://komenga.com/" target="_blank" rel="noopener noreferrer" data-icon="link" data-tip="komenga.com" aria-label="komenga.com"></a>
+      <a href="https://buymeacoffee.com/omeralici6r" target="_blank" rel="noopener noreferrer" data-icon="coffee" data-tip="Buy Me a Coffee" aria-label="Buy Me a Coffee"></a>
+    </span>
+  </div>
+</dialog>
+
+<div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+<aside id="details" class="drawer" aria-label="Video Details" aria-hidden="true">
+  <div class="drawer-top">
+    <span class="drawer-kicker" data-i18n="drawerTitle">Video Details</span>
+    <button class="close" id="closeDrawer" aria-label="Close">×</button>
+  </div>
+  <div id="body" class="drawer-body"></div>
+  <div class="drawer-credit">
+    <span>Built by omera5</span>
+    <span class="credit-links">
+      <a href="https://www.linkedin.com/in/omera5/" target="_blank" rel="noopener noreferrer" data-icon="linkedin" data-tip="LinkedIn" aria-label="LinkedIn"></a>
+      <a href="https://github.com/omera5" target="_blank" rel="noopener noreferrer" data-icon="github" data-tip="GitHub" aria-label="GitHub"></a>
+      <a href="https://komenga.com/" target="_blank" rel="noopener noreferrer" data-icon="link" data-tip="komenga.com" aria-label="komenga.com"></a>
+      <a href="https://buymeacoffee.com/omeralici6r" target="_blank" rel="noopener noreferrer" data-icon="coffee" data-tip="Buy Me a Coffee" aria-label="Buy Me a Coffee"></a>
+    </span>
+  </div>
+  <div id="drawerResize" class="drawer-resize" title="Drag to resize"></div>
+</aside>
+<div id="notice" role="status" hidden></div>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>
