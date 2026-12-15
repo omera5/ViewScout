@@ -194,7 +194,10 @@ function state() {
 const files = {
   '/': ['../web/index.html', 'text/html'],
   '/css/style.css': ['../web/css/style.css', 'text/css'],
+  '/css/channel.css': ['../web/css/channel.css', 'text/css'],
   '/js/main.js': ['../web/js/main.js', 'text/javascript'],
+  '/js/channel.js': ['../web/js/channel.js', 'text/javascript'],
+  '/js/chart.umd.min.js': ['../web/js/chart.umd.min.js', 'text/javascript'],
   '/js/i18n.js': ['../web/js/i18n.js', 'text/javascript'],
   '/js/icons.js': ['../web/js/icons.js', 'text/javascript'],
   '/js/scoring.js': ['../web/js/scoring.js', 'text/javascript'],
@@ -209,7 +212,7 @@ createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; img-src 'self' https://i.ytimg.com data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    "default-src 'self'; img-src 'self' https://i.ytimg.com https://yt3.ggpht.com https://yt3.googleusercontent.com data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
   )
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('X-Frame-Options', 'DENY')
@@ -228,7 +231,7 @@ createServer(async (req, res) => {
       try { rmSync(job.file, { force: true }) } catch {}
       dlJobs.delete(jobId)
       res.setHeader('Content-Type', 'video/mp4')
-      res.setHeader('Content-Disposition', `attachment; filename="viewscout-${job.id}.mp4"`)
+      res.setHeader('Content-Disposition', `attachment; filename="openscout-${job.id}.mp4"`)
       return res.end(buf)
     }
     if (req.method === 'GET' && Object.hasOwn(files, path)) {
@@ -373,10 +376,44 @@ createServer(async (req, res) => {
         if (clip.cid) db.prepare('REPLACE INTO recent_cache VALUES(?,?,?)').run(clip.cid, Date.now(), json)
         return res.end(json)
       }
+      case '/channel-deep': {
+        check(typeof b.cid === 'string' && /^[A-Za-z0-9_-]{6,40}$/.test(b.cid), 'Invalid channel ID.')
+        check(getKeys().length > 0, 'Connect an API key first.')
+        const cacheKey = 'deep:' + b.cid
+        if (!b.force) {
+          const cached = db.prepare('SELECT data FROM recent_cache WHERE cid=?').get(cacheKey)
+          if (cached) {
+            const parsed = JSON.parse(cached.data)
+            if (parsed?.channel && 'desc' in parsed.channel) return res.end(cached.data)
+          }
+        }
+        const ch = (await yt('channels', { part: 'snippet,statistics,contentDetails', id: b.cid }))[0]
+        check(ch?.contentDetails?.relatedPlaylists?.uploads, 'Channel not found.')
+        const entries = await yt('playlistItems', { part: 'contentDetails', playlistId: ch.contentDetails.relatedPlaylists.uploads, maxResults: 50 })
+        const ids = entries.map(e => e.contentDetails?.videoId).filter(Boolean)
+        const list = ids.length ? await videos(ids) : []
+        const payload = JSON.stringify({
+          channel: {
+            id: ch.id,
+            title: ch.snippet?.title || '',
+            desc: (ch.snippet?.description || '').trim().slice(0, 1200),
+            avatar: ch.snippet?.thumbnails?.medium?.url || ch.snippet?.thumbnails?.default?.url || '',
+            country: ch.snippet?.country || '',
+            created: ch.snippet?.publishedAt || '',
+            subs: ch.statistics?.hiddenSubscriberCount || ch.statistics?.subscriberCount == null ? null : +ch.statistics.subscriberCount,
+            totalViews: ch.statistics?.viewCount != null ? +ch.statistics.viewCount : null,
+            videoCount: ch.statistics?.videoCount != null ? +ch.statistics.videoCount : null
+          },
+          videos: list,
+          fetchedAt: Date.now()
+        })
+        db.prepare('REPLACE INTO recent_cache VALUES(?,?,?)').run(cacheKey, Date.now(), payload)
+        return res.end(payload)
+      }
       case '/download-start': {
         check(validVideoId(b.id))
         const jobId = b.id + '-' + Date.now()
-        const prefix = join(tmpdir(), 'viewscout-' + jobId)
+        const prefix = join(tmpdir(), 'openscout-' + jobId)
         const job = { id: b.id, pct: 4, stage: 0, done: false, error: '', file: prefix + '.mp4', proc: null }
         dlJobs.set(jobId, job)
         const proc = spawn(
@@ -456,8 +493,8 @@ createServer(async (req, res) => {
       fetch(origin + '/', { signal: AbortSignal.timeout(3000) })
         .then(r => r.text())
         .then(html => {
-          if (!html.includes('ViewScout')) throw Error('Port başka uygulamada açık.')
-          console.log('ViewScout zaten çalışıyor.', origin)
+          if (!html.includes('OpenScout')) throw Error('Port başka uygulamada açık.')
+          console.log('OpenScout is already running.', origin)
           open()
         })
         .catch(err => {

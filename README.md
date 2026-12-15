@@ -1,10 +1,10 @@
 <div align="center">
 
-# ViewScout
+# OpenScout
 
 **A fast, local-first viral content radar for YouTube Shorts.**
 
-Discover breakout videos from small channels, check channel consistency across their last 10 uploads, copy clean transcripts in one click, and download videos directly.
+Discover breakout videos from small channels, inspect full channel analytics with interactive breakout charts, copy clean transcripts in one click, and download videos directly.
 
 [![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-None-2373F4?style=flat-square)](#setup)
@@ -16,11 +16,11 @@ Discover breakout videos from small channels, check channel consistency across t
 [![Web](https://img.shields.io/badge/Web-komenga.com-2373F4?style=flat-square&logo=googlechrome&logoColor=white)](https://komenga.com/)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-omera5-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/omeralici6r)
 
-[Features](#features) • [Mobile](#mobile-ui) • [Setup](#setup) • [Security](#security)
+[Features](#features) • [Channel Analytics](#channel-deep-dive-analytics) • [Mobile](#mobile-ui) • [Setup](#setup) • [Security](#security)
 
 <br>
 
-<img src="docs/media/desktop-home.png" alt="ViewScout Home" width="100%">
+<img src="docs/media/desktop-home.png" alt="OpenScout Home" width="100%">
 
 </div>
 
@@ -29,24 +29,37 @@ Discover breakout videos from small channels, check channel consistency across t
 ## What Does It Do?
 
 - **Finds breakout videos:** Scores every video out of **%500** using views-to-subscribers ratio, daily velocity, and like rate.
-- **Always brings fresh results:** If a scan finds no new videos, it silently advances to next pages/rotations until fresh clips appear with a **NEW** badge.
-- **Validates the channel:** Checks the **Last 10** uploads to see whether a channel is a one-hit wonder or a consistent **HIT / HIT+** creator.
-- **100% local:** Everything stays on your machine with no cloud, accounts, or subscriptions.
+- **Always brings fresh results:** If a scan finds no new videos, it silently advances to next pages/rotations until fresh clips appear with a **NEW** badge. Toggle **Hide older** to focus strictly on newly discovered videos.
+- **Deep channel validation:** Checks the **Last 10** uploads and opens an embedded **Channel Deep-Dive** view with interactive **Chart.js** breakout timelines, monthly bars, and **HIT / HIT+** distribution.
+- **Full state persistence:** Your active tab (`?tab=`), open channel (`?channel=`), and selected video (`?v=`) stay synced in the URL across page refreshes.
+- **100% local:** Everything stays on your machine with zero npm install steps, no cloud, and no subscriptions.
 
 ---
 
-## Why ViewScout?
+## Why OpenScout?
 
-| Old Way | With ViewScout |
+| Old Way | With OpenScout |
 | :--- | :--- |
 | ❌ Getting buried under huge channels | ✅ Highlights small-channel breakouts with a **%500** score |
-| ❌ Chasing a lucky one-off viral video | ✅ Measures **HIT / HIT+** consistency across the <kbd>Last 10</kbd> uploads |
+| ❌ Chasing a lucky one-off viral video | ✅ Measures **HIT / HIT+** consistency across <kbd>Last 10</kbd> & full channel history |
 | ❌ Jumping between sites for scripts & downloads | ✅ Clean transcript, inline player, and download in one drawer |
 | ❌ Monthly SaaS fees and cloud lock-in | ✅ Zero dependencies, local SQLite, and encrypted API vault |
 
 ---
 
 ## Features
+
+### Channel Deep-Dive Analytics
+
+Click **More details** inside **Last 10** to open a dedicated channel analytics view right inside the main workspace (with **Back to search** to return anytime):
+
+- **Color-coded KPIs & tooltips:** Avg. views, Median views, Hit rate, Peak breakout date, Avg. like rate, and Upload cadence, colored green/amber/red by performance.
+- **Interactive Breakout Timeline:** Powered by locally vendored **Chart.js 4** with **Uploads** / **Full history** range toggle, light tooltips, and click-to-open any point in the left drawer.
+- **Clickable Monthly Views & Hit Breakdown:** Click any monthly bar or **HIT+ / HIT / Normal** row to filter the channel's videos below.
+
+<div align="center">
+  <img src="docs/media/desktop-channel.png" alt="OpenScout Channel Deep-Dive Analytics" width="100%">
+</div>
 
 ### Video Details, Player, Transcript & Last 10
 
@@ -72,7 +85,7 @@ Filter by subscribers, views, date, category, and duration; bookmark favorites o
 
 ### Settings and Languages
 
-Add multiple YouTube API keys to scale your daily quota, track remaining searches, and switch the UI across 10 languages.
+Add multiple YouTube API keys to scale your daily quota, track remaining searches, and switch the entire UI (including Settings, Filters, and Channel Analytics) across 10 languages.
 
 | Scan Settings | API Keys |
 | :---: | :---: |
@@ -94,20 +107,14 @@ Add multiple YouTube API keys to scale your daily quota, track remaining searche
 
 ## Setup
 
-### Quick Start (Windows)
-
-Double-click **`start.bat`** in the project folder:
-- If **Node.js 22+**, **`yt-dlp`**, and **`ffmpeg`** are already installed, it launches the server and opens your browser right away.
-- If `yt-dlp` or `ffmpeg` is missing, ViewScout still opens immediately and lets you optionally install them from the terminal menu (`[1]`).
-
-### Manual Run
-
 1. Make sure **Node.js 22+** is installed.
 2. Start the server in the project folder:
    ```bash
    node server.mjs
    ```
 3. Open `http://127.0.0.1:8766` in your browser and add your YouTube Data API v3 key under **Settings → API**.
+
+> **Optional (Video Download):** To use the Download button, install `yt-dlp` and `ffmpeg` (`winget install yt-dlp.yt-dlp Gyan.FFmpeg` or `pip install yt-dlp`).
 
 ---
 
@@ -123,7 +130,7 @@ Double-click **`start.bat`** in the project folder:
 
 <div align="center">
 
-☕ **I'm planning to build a much more advanced, pro version of ViewScout.** If you find this project useful, you can support it on **Buy Me a Coffee**, thank you in advance!
+☕ **I'm planning to build a much more advanced, pro version of OpenScout.** If you find this project useful, you can support it on **Buy Me a Coffee**, thank you in advance!
 
 <br>
 

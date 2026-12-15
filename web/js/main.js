@@ -2,6 +2,7 @@ import { getLang, setLang, t } from './i18n.js'
 import { esc, icon, poster } from './icons.js'
 import { ratio, velocityOf, likeRateOf, scoreOf, scoreColor, hitTier, formatOf, creatorFeed, excludeDiscovery } from './scoring.js'
 import { initTooltips, hideTooltip } from './tooltip.js'
+import { initChannelView, openChannelView, closeChannelView, refreshChannelLang, getActiveChannelId } from './channel.js'
 
 const $ = id => document.getElementById(id)
 document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
@@ -26,8 +27,13 @@ function populateCategories() {
   $('source').value = srcVal
 }
 populateCategories()
-$('days').innerHTML = $('age').innerHTML
-$('days').lastChild.remove()
+function syncDaysOptions() {
+  const val = $('days').value
+  $('days').innerHTML = $('age').innerHTML
+  $('days').lastChild.remove()
+  if (val) $('days').value = val
+}
+syncDaysOptions()
 
 const demo = [
   ['Kara deliğin içine düşersen ne olur?', 'Kozmik Notlar', 'OLAY\nUFKU', 28, 1240000, 3210, 48320, 891, 4, 59, '#ffba59', '#aa3927'],
@@ -45,7 +51,12 @@ const demo = [
 }))
 
 const PAGE_SIZE = 24
-let keyWarning = false, S, tab = 'discover', timer, loading = false, lastVisibleNew = 0, lastVisibleTotal = 0
+const initParams = new URLSearchParams(location.search)
+const initialTab = initParams.get('tab')
+const initialChannel = initParams.get('channel')
+const initialVideo = initParams.get('v')
+let restoring = !!(initialChannel || initialVideo)
+let keyWarning = false, S, tab = ['discover', 'stars', 'hiddenTab'].includes(initialTab) ? initialTab : 'discover', timer, loading = false, lastVisibleNew = 0, lastVisibleTotal = 0
 let stars = read('stars'), hidden = read('hidden')
 let deck = null, expanded = false, seenCards = new Set(), currentIds = [], dealing = false, pageLimit = PAGE_SIZE
 let activeDetailId = null
@@ -187,10 +198,12 @@ function applyLang() {
   if ($('uiLangCode')) $('uiLangCode').textContent = uiLang.toUpperCase()
   if ($('uiLangBtn')) $('uiLangBtn').dataset.tip = t('langTip')
   if ($('quota')) { $('quota').dataset.tip = t('quotaTip'); $('quota').removeAttribute('title') }
+  if ($('toggleOld')) $('toggleOld').dataset.tip = uiLang === 'tr' ? 'Eski taramalardan gelen videoları gizle, yalnızca NEW olanları göster' : 'Hide older scan results and show only NEW videos'
   if ($('uiLangList')) for (const b of $('uiLangList').children) b.setAttribute('aria-selected', String(b.dataset.lang === uiLang))
   document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n) })
   document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh) })
   populateCategories()
+  syncDaysOptions()
   const curOpt = $('sortList')?.querySelector('[aria-selected=true]')
   if (curOpt && $('sortLabel')) $('sortLabel').textContent = curOpt.textContent
   if (!$('quotaPop')?.hidden) renderQuotaPop()
@@ -199,6 +212,7 @@ function applyLang() {
     const v = rows().find(x => x.id === activeDetailId)
     if (v) detail(v)
   } else renderDrawerEmpty()
+  refreshChannelLang()
 }
 
 function markSelectedCard() {
@@ -224,12 +238,24 @@ function openDrawer() {
   $('drawerBackdrop').hidden = window.innerWidth > 860
 }
 
+function syncUrl() {
+  if (restoring) return
+  const p = new URLSearchParams()
+  const chId = getActiveChannelId()
+  if (chId) p.set('channel', chId)
+  else if (tab !== 'discover') p.set('tab', tab)
+  if (activeDetailId) p.set('v', activeDetailId)
+  const qs = p.toString()
+  history.replaceState(null, '', qs ? '/?' + qs : '/')
+}
+
 function closeDrawer() {
   document.body.classList.remove('drawer-open')
   $('details').classList.remove('open')
   $('details').setAttribute('aria-hidden', 'true')
   $('drawerBackdrop').hidden = true
   renderDrawerEmpty()
+  syncUrl()
 }
 
 function drawGrid(matches, isNew) {
@@ -365,8 +391,13 @@ function render() {
   }
   if (creators) matches = creatorFeed(matches)
   const isNew = v => !!last?.time && v.found === last.time
-  lastVisibleTotal = matches.length
   lastVisibleNew = matches.filter(isNew).length
+  const canHideOld = tab === 'discover' && !!last?.time
+  if ($('toggleOld')) $('toggleOld').hidden = !canHideOld
+  if (canHideOld && $('toggleOld')?.getAttribute('aria-pressed') === 'true') {
+    matches = matches.filter(isNew)
+  }
+  lastVisibleTotal = matches.length
   if (tab === 'discover' && last?.fresh != null && lastVisibleNew) $('status').textContent += ' · ' + lastVisibleNew + ' new'
 
   $('filterToggle').hidden = tab !== 'discover'
@@ -378,6 +409,7 @@ function render() {
 async function detail(v) {
   activeDetailId = v.id
   markSelectedCard()
+  syncUrl()
   const real = hasData()
   const tagsText = x => (x.tagList && x.tagList.length ? x.tagList.join(', ') : x.tags ? x.tags.split(/\s+/).filter(Boolean).join(', ') : t('noTags'))
   const score = scoreOf(v), sc = score != null ? scoreColor(score) : null
@@ -485,7 +517,7 @@ async function detail(v) {
               updateDownloadProgress(dl)
               const a = document.createElement('a')
               a.href = '/download-file?job=' + encodeURIComponent(jobId)
-              a.download = `viewscout-${v.id}.mp4`
+              a.download = `openscout-${v.id}.mp4`
               a.click()
               setTimeout(() => { activeDownloads.delete(jobId); renderDownloadUI() }, 900)
               break
@@ -558,6 +590,7 @@ async function detail(v) {
           <div class="ch-m" data-tip="${esc(t('hitV'))}"><span>${esc(t('hitV'))}</span><b>${hits} / ${list.length}</b></div>
           <div class="ch-m" data-tip="${esc(t('maxV'))}: ${num(maxViews)}"><span>${esc(t('maxV'))}</span><b>${compact(maxViews)}</b></div>
         </div>
+        ${v.cid ? `<button type="button" class="act-btn primary ch-deep-btn" id="openChDeep">${icon('external')}${esc(t('moreDetails'))}</button>` : ''}
         <div class="recent-list">${list.map(x => {
         const xObj = { ...x, subs: v.subs }
         const xs = scoreOf(xObj), xsc = xs != null ? scoreColor(xs) : null, lr = likeRateOf(xObj), vel = Math.round(velocityOf(xObj)), tier = hitTier(x, v.subs)
@@ -577,6 +610,10 @@ async function detail(v) {
       </div>`
       out.dataset.loaded = '1'
       if ($('refreshRecent')) $('refreshRecent').onclick = () => loadRecent(true)
+      if ($('openChDeep')) $('openChDeep').onclick = () => {
+        if (window.innerWidth <= 860) closeDrawer()
+        openChannelView(v.cid)
+      }
       btn.disabled = false
     } catch (err) {
       out.textContent = err.message
@@ -677,7 +714,7 @@ $('grid').onclick = e => {
   localStorage.setItem(kind, JSON.stringify([...list])); render()
   api('prefs', { kind, id, on }).then(next => { S = next }).catch(() => { })
 }
-for (const id of ['discover', 'stars', 'hiddenTab']) $(id).onclick = () => { tab = id; resetDeck(); render() }
+for (const id of ['discover', 'stars', 'hiddenTab']) $(id).onclick = () => { closeChannelView(); tab = id; resetDeck(); render(); syncUrl() }
 $('formats').onclick = async e => {
   const focus = e.target.closest('button')?.dataset.focus
   if (!focus || loading || S.busy) return
@@ -694,6 +731,16 @@ $('filterToggle').onclick = () => {
 }
 $('creators').checked = localStorage.getItem('creatorView') !== 'off'
 $('creators').onchange = () => { localStorage.setItem('creatorView', $('creators').checked ? 'on' : 'off'); resetDeck(); render() }
+if ($('toggleOld')) {
+  $('toggleOld').setAttribute('aria-pressed', localStorage.getItem('vsHideOld') === '1' ? 'true' : 'false')
+  $('toggleOld').onclick = () => {
+    const next = $('toggleOld').getAttribute('aria-pressed') !== 'true'
+    $('toggleOld').setAttribute('aria-pressed', String(next))
+    localStorage.setItem('vsHideOld', next ? '1' : '0')
+    resetDeck()
+    render()
+  }
+}
 for (const id of ['term', 'min', 'max', 'category', 'age', 'length', 'sort']) $(id).oninput = () => { resetDeck(); render() }
 $('more').onclick = () => { pageLimit += PAGE_SIZE; render() }
 $('reset').onclick = () => { for (const id of ['term', 'min', 'max', 'category', 'length']) $(id).value = ''; $('age').value = 99999; resetDeck(); render() }
@@ -745,7 +792,28 @@ async function refresh() {
 
 initTooltips()
 initDrawerResize()
+initChannelView({
+  onSelectVideo: v => detail(v),
+  onStateChange: syncUrl,
+  onLoaded: chState => {
+    if (initialVideo && !activeDetailId && chState?.videos) {
+      const v = chState.videos.find(x => x.id === initialVideo)
+      if (v) detail({ ...v, subs: chState.channel.subs, ch: chState.channel.title, cid: chState.channel.id })
+    }
+  }
+})
 applyLang()
-refresh()
+if (initialChannel) openChannelView(initialChannel)
+refresh().then(() => {
+  if (initialVideo) {
+    const v = rows().find(x => x.id === initialVideo)
+    if (v) detail(v)
+  }
+  restoring = false
+  syncUrl()
+  if (initParams.get('settings') === '1') {
+    if (S) openSettings(false)
+  }
+})
 setInterval(() => { if (!document.hidden && (S?.cfg.auto || S?.busy || !S)) refresh() }, 30000)
 for (const width of [720, 960, 1190]) matchMedia('(max-width:' + width + 'px)').addEventListener('change', () => { if (S && !loading && !expanded && deck === null) render() })

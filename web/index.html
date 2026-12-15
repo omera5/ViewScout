@@ -3,20 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ViewScout</title>
+<title>OpenScout</title>
 <link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/channel.css">
 <link rel="icon" href="data:,">
 </head>
 <body>
 <header>
   <div class="bar">
-    <div class="brand">
-      <svg viewBox="0 0 36 32" width="26" height="23" aria-hidden="true">
-        <path fill="#2373F4" d="M0 3h9l9 16L27 3h9L21 29h-6z"/>
-        <path fill="#65D0F4" d="M12 3h12l-6 10z"/>
-      </svg>
-      ViewScout
-    </div>
+    <div class="brand">OpenScout</div>
     <nav>
       <button id="discover" class="on" data-i18n="discover">Discover</button>
       <button id="stars" data-i18n="saved">Saved</button>
@@ -88,6 +83,7 @@
     </div>
     <div class="cap-meta">
       <span id="gridCount" class="grid-count"></span>
+      <button id="toggleOld" class="old-toggle" type="button" aria-pressed="false" hidden><span class="old-dot"></span><span data-i18n="hideOld">Hide older</span></button>
       <div id="mode" hidden></div>
       <div id="status" role="status" class="sr"></div>
     </div>
@@ -96,19 +92,79 @@
   <div class="workspace">
     <div id="warning" hidden></div>
     <section id="filters" class="filters" hidden>
-      <label><span data-icon="user">Max subscribers</span><input id="max" type="number" min="0" value="10000"></label>
-      <label><span data-icon="eye">Min views</span><input id="min" type="number" min="0" value="100000"></label>
-      <label><span data-icon="calendar">Published</span><select id="age"><option value="30">Last 30 days</option><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option><option value="365">Last 1 year</option><option value="99999">All time</option></select></label>
-      <label><span data-icon="grid">Category</span><select id="category"></select></label>
-      <label><span data-icon="time">Duration</span><select id="length"><option value="">Up to 3 minutes</option><option value="15">1–15 seconds</option><option value="30">16–30 seconds</option><option value="60">31–60 seconds</option><option value="180">61–180 seconds</option></select></label>
+      <label><span data-icon="user"><span data-i18n="fltMaxSubs">Max subscribers</span></span><input id="max" type="number" min="0" value="10000"></label>
+      <label><span data-icon="eye"><span data-i18n="fltMinViews">Min views</span></span><input id="min" type="number" min="0" value="100000"></label>
+      <label><span data-icon="calendar"><span data-i18n="fltPublished">Published</span></span><select id="age"><option value="30" data-i18n="age30">Last 30 days</option><option value="1" data-i18n="age1">Last 24 hours</option><option value="7" data-i18n="age7">Last 7 days</option><option value="90" data-i18n="age90">Last 90 days</option><option value="365" data-i18n="age365">Last 1 year</option><option value="99999" data-i18n="ageAll">All time</option></select></label>
+      <label><span data-icon="grid"><span data-i18n="fltCategory">Category</span></span><select id="category"></select></label>
+      <label><span data-icon="time"><span data-i18n="fltDuration">Duration</span></span><select id="length"><option value="" data-i18n="durAll">Up to 3 minutes</option><option value="15" data-i18n="dur15">1–15 seconds</option><option value="30" data-i18n="dur30">16–30 seconds</option><option value="60" data-i18n="dur60">31–60 seconds</option><option value="180" data-i18n="dur180">61–180 seconds</option></select></label>
       <div class="filterBottom">
-        <label id="creatorSwitch" title="Show the first matching video per channel"><input type="checkbox" checked id="creators"> One video / channel</label>
-        <button id="reset" hidden data-icon="reset">Reset</button>
+        <label id="creatorSwitch" title="Show the first matching video per channel"><input type="checkbox" checked id="creators"> <span data-i18n="fltOnePerCh">One video / channel</span></label>
+        <button id="reset" hidden data-icon="reset"><span data-i18n="fltReset">Reset</span></button>
       </div>
     </section>
 
     <div id="grid"></div>
     <button id="more" hidden>Load more</button>
+    <section id="channelView" class="ch-view" hidden>
+      <button id="chBack" class="ch-back-btn" type="button"></button>
+      <div id="chState" class="ch-state">Loading…</div>
+      <div id="chContent" hidden>
+        <div id="chHero" class="ch-hero"></div>
+        <div id="chKpis" class="ch-kpis"></div>
+        <div class="ch-charts-wrap">
+          <div class="ch-card ch-card-wide">
+            <div class="ch-card-head">
+              <div>
+                <h2 data-i18n="chTimeline">Breakout Timeline</h2>
+                <span id="tlInsight" class="ch-sub"></span>
+              </div>
+              <div class="ch-legend">
+                <div class="tl-range" id="tlRange" role="group" aria-label="Timeline range">
+                  <button type="button" data-tlrange="uploads" aria-pressed="true" data-i18n="chUploads">Uploads</button>
+                  <button type="button" data-tlrange="all" aria-pressed="false" data-i18n="chFullHist">Full history</button>
+                </div>
+                <span><i style="background:#16A34A"></i>HIT+</span>
+                <span><i style="background:#FACC15"></i>HIT</span>
+                <span><i style="background:#2373F4"></i><span data-i18n="chNormal">Normal</span></span>
+                <span><i class="dash"></i><span data-i18n="chAvg">Avg</span></span>
+              </div>
+            </div>
+            <div class="ch-chart-wrap"><canvas id="chartTimeline"></canvas></div>
+          </div>
+          <div class="ch-charts">
+            <div class="ch-card">
+              <div class="ch-card-head">
+                <div>
+                  <h2 data-i18n="chMonthly">Monthly Views</h2>
+                  <span id="moInsight" class="ch-sub"></span>
+                </div>
+              </div>
+              <div class="ch-chart-wrap sm"><canvas id="chartMonthly"></canvas></div>
+            </div>
+            <div class="ch-card">
+              <div class="ch-card-head">
+                <div>
+                  <h2 data-i18n="chDistTitle">Hit Breakdown</h2>
+                  <span class="ch-sub" data-i18n="chDistSub">Performance distribution across analyzed uploads</span>
+                </div>
+              </div>
+              <div id="chartDist" class="ch-dist-box"></div>
+            </div>
+          </div>
+        </div>
+        <div class="ch-toolbar">
+          <div class="ch-sort-pills" role="group" aria-label="Sort videos">
+            <button type="button" data-csort="score" aria-pressed="true" data-i18n="chSortViral">Most viral</button>
+            <button type="button" data-csort="views" aria-pressed="false" data-i18n="sortViews">Most viewed</button>
+            <button type="button" data-csort="date" aria-pressed="false" data-i18n="sortDate">Newest</button>
+            <button type="button" data-csort="likes" aria-pressed="false" data-i18n="sortLikes">Most liked</button>
+          </div>
+          <div id="chActiveFilters" class="ch-active-filters" hidden></div>
+          <label class="ch-hit-only"><input type="checkbox" id="chHitOnly"> <span data-i18n="chHitOnly">HIT / HIT+ only</span></label>
+        </div>
+        <div id="chGrid" class="ch-grid"></div>
+      </div>
+    </section>
     <footer class="site-credit">
       <span>Built by omera5 · Open Source</span>
       <span class="credit-links">
@@ -123,37 +179,37 @@
 
 <dialog id="plan">
   <button class="close">×</button>
-  <h2>Settings</h2>
+  <h2 data-i18n="setTitle">Settings</h2>
   <div class="dlg-tabs" role="tablist">
-    <button type="button" role="tab" data-stab="scan" aria-selected="true">Scan</button>
-    <button type="button" role="tab" data-stab="api" aria-selected="false">API</button>
+    <button type="button" role="tab" data-stab="scan" aria-selected="true" data-i18n="setTabScan">Scan</button>
+    <button type="button" role="tab" data-stab="api" aria-selected="false" data-i18n="setTabApi">API</button>
   </div>
   <div id="tabScan" class="dlg-section">
-    <label>Search query<input id="query" maxlength="100" placeholder="Leave empty to scan by content category"></label>
+    <label><span data-i18n="setQuery">Search query</span><input id="query" maxlength="100" data-i18n-ph="setQueryPh" placeholder="Leave empty to scan by content category"></label>
     <div class="dlg-grid">
-      <label>Category<select id="source"></select></label>
-      <label>Preferred language<select id="language"><option value="">Global (English-first)</option><option value="tr">Turkish</option><option value="en">English</option><option value="es">Spanish</option><option value="de">German</option><option value="fr">French</option><option value="pt">Portuguese</option><option value="ko">Korean</option><option value="ja">Japanese</option><option value="it">Italian</option><option value="nl">Dutch</option><option value="id">Indonesian</option><option value="pl">Polish</option></select></label>
+      <label><span data-i18n="fltCategory">Category</span><select id="source"></select></label>
+      <label><span data-i18n="setLang">Preferred language</span><select id="language"><option value="" data-i18n="setLangGlobal">Global (English-first)</option><option value="tr">Türkçe</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="pt">Português</option><option value="ko">한국어</option><option value="ja">日本語</option><option value="it">Italiano</option><option value="nl">Nederlands</option><option value="id">Bahasa Indonesia</option><option value="pl">Polski</option></select></label>
     </div>
-    <label>Published window<select id="days"></select></label>
-    <label class="tick"><input type="checkbox" id="auto"> Auto-scan every 15 minutes</label>
-    <p>1–180 seconds · Up to 50 results. Keep the server running for auto-scan.</p>
-    <button id="save" class="green">Save scan settings</button>
+    <label><span data-i18n="setWindow">Published window</span><select id="days"></select></label>
+    <label class="tick"><input type="checkbox" id="auto"> <span data-i18n="setAuto">Auto-scan every 15 minutes</span></label>
+    <p data-i18n="setHint">1–180 seconds · Up to 50 results. Keep the server running for auto-scan.</p>
+    <button id="save" class="green" data-i18n="setSave">Save scan settings</button>
   </div>
 
   <div id="tabApi" class="dlg-section" hidden>
     <details class="api-help">
-      <summary>How to get an API key?</summary>
+      <summary data-i18n="apiHelp">How to get an API key?</summary>
       <ol>
-        <li><a target="_blank" href="https://console.cloud.google.com/projectcreate">Create a project in Google Cloud</a> and select it.</li>
-        <li>Enable <a target="_blank" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">YouTube Data API v3</a>.</li>
-        <li>Go to <a target="_blank" href="https://console.cloud.google.com/apis/credentials">Credentials</a> → Create credentials → API key.</li>
+        <li><a target="_blank" href="https://console.cloud.google.com/projectcreate">Google Cloud Console</a></li>
+        <li><a target="_blank" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">YouTube Data API v3</a></li>
+        <li><a target="_blank" href="https://console.cloud.google.com/apis/credentials">Credentials → Create credentials → API key</a></li>
       </ol>
-      <footer><a href="https://www.youtube.com/t/terms" target="_blank">YouTube Terms</a> · <a href="https://policies.google.com/privacy" target="_blank">Google Privacy</a></footer>
+      <footer><a href="https://www.youtube.com/t/terms" target="_blank" data-i18n="apiTerms">YouTube Terms</a> · <a href="https://policies.google.com/privacy" target="_blank" data-i18n="apiPrivacy">Google Privacy</a></footer>
     </details>
     <div id="keyList" class="key-list"></div>
-    <label>API key<div class="key-add-row"><input type="password" autocomplete="off" id="secret" placeholder="Paste your key here"><button class="green" id="connect" type="button">+</button></div></label>
-    <p>Keys are stored encrypted in the .userdata folder on your machine.</p>
-    <div class="actions"><button id="forget" type="button">Remove all</button></div>
+    <label><span data-i18n="apiKeyLbl">API key</span><div class="key-add-row"><input type="password" autocomplete="off" id="secret" data-i18n-ph="apiKeyPh" placeholder="Paste your key here"><button class="green" id="connect" type="button">+</button></div></label>
+    <p data-i18n="apiVaultHint">Keys are stored encrypted in the .userdata folder on your machine.</p>
+    <div class="actions"><button id="forget" type="button" data-i18n="apiRemoveAll">Remove all</button></div>
   </div>
   <div class="dlg-credit">
     <span>Built by omera5 · Open Source</span>
@@ -185,6 +241,7 @@
   <div id="drawerResize" class="drawer-resize" title="Drag to resize"></div>
 </aside>
 <div id="notice" role="status" hidden></div>
+<script src="/js/chart.umd.min.js"></script>
 <script type="module" src="/js/main.js"></script>
 </body>
 </html>
